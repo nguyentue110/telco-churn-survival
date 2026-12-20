@@ -1,0 +1,11 @@
+factor,group,n,events,median_survival,logrank_p
+Contract,Month-to-month,3875,1655,35 months,0.0
+Contract,One year,1472,166,Not reached,0.0
+Contract,Two year,1685,48,Not reached,0.0
+Internet,DSL,2416,459,Not reached,1.140893144871635e-113
+Internet,Fiber optic,3096,1297,65 months,1.140893144871635e-113
+Internet,No,1520,113,Not reached,1.140893144871635e-113
+Payment,Bank transfer (automatic),1542,258,Not reached,3.066529222950358e-187
+Payment,Credit card (automatic),1521,232,Not reached,3.066529222950358e-187
+Payment,Electronic check,2365,1071,47 months,3.066529222950358e-187
+Payment,Mailed check,1604,308,Not reached,3.066529222950358e-187

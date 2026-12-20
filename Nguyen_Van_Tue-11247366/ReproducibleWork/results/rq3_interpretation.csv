@@ -1,0 +1,7 @@
+﻿covariate,HR,HR_low,HR_high,p_value,significant,interpretation
+InternetService_Fiber optic,3.844106584632532,3.127422567610188,4.725026795885506,1.8432524995620128e-37,True,Investigate the fiber experience and offer early retention incentives
+TechSupport,0.7596359782724891,0.6656065230116729,0.8669488647362336,4.549021839403853e-05,True,Promote TechSupport enrolment for new customers
+PaymentMethod_Bank transfer (automatic),0.5184313153626503,0.4512196378001929,0.595654546550706,1.8089719709053308e-20,True,Encourage a switch from electronic check to automatic payment
+PaymentMethod_Credit card (automatic),0.4824319734308346,0.4174407236815048,0.5575416958263609,5.431921970977193e-23,True,Encourage a switch from electronic check to automatic payment
+Contract_One year,0.1848254162926248,0.1556891184125355,0.2194144000303594,6.603438469395465e-83,True,Prioritise Month-to-month customers and offer longer contracts
+Contract_Two year,0.0352311414609934,0.0255366412409464,0.0486059743304961,2.6670456773090222e-92,True,Prioritise Month-to-month customers and offer longer contracts

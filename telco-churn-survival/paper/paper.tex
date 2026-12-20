@@ -1,0 +1,388 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{placeins}
+\def\UrlBreaks{\do\/\do\-\do\.\do\_\do\?\do\=\do\&}
+\emergencystretch=2em
+
+\begin{document}
+
+\title{Survival Analysis of Telecom Customer Churn Using Cox Regression}
+
+\author{\IEEEauthorblockN{Nguyen Van Tue}
+\IEEEauthorblockA{Faculty of Data Science and Artificial Intelligence\\
+College of Technology, National Economics University\\
+Email: 11247366@st.neu.edu.vn}}
+
+\maketitle
+
+\begin{abstract}
+In subscription businesses, losing a customer means losing recurring revenue, so retention teams need to know who is likely to leave and when.
+This study models churn as a time-to-event outcome using the Telco Customer Churn dataset.
+Three questions are addressed: how survival differs across contract, internet service, and
+payment method (RQ1); which covariates are associated with the hazard and how accurately risk
+can be ranked (RQ2); and whether the proportional hazards assumption is supported (RQ3).
+After cleaning, 7,032 customers and 1,869 churn events remain. Kaplan-Meier curves separate
+strongly by contract, internet service, and payment method, with log-rank $p<0.001$ in each
+case. Five-fold cross-validation gives a concordance index of $0.854$ with a standard deviation of $0.002$ across folds.
+Two-year contracts are associated with a 96.5 percent lower hazard than month-to-month
+contracts (HR = 0.035, 95\% CI 0.026 to 0.049). Fiber-optic service shows HR = 3.84, but this
+estimate drops to 1.29 when monthly charges are removed, so it is not interpreted causally.
+Schoenfeld tests flag 8 of 14 covariates; a stratified Cox model reduces this to 6 of 12.
+These results are time-averaged associations, and the dataset is a single snapshot with no
+entry dates.
+\end{abstract}
+
+\begin{IEEEkeywords}
+customer churn, survival analysis, Kaplan-Meier, Cox model, concordance index,
+data visualization, telecommunications
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Telecom operators lose recurring revenue when subscribers cancel, and a replacement must be
+found. The timing matters: a customer lost in month 2 and one lost in month 60 require different
+interventions. A binary churn label discards this timing. Survival analysis instead
+models the duration until churn and treats customers still active at the end of observation as
+right-censored.
+
+The study addresses three linked questions.
+
+\begin{itemize}
+    \item \textbf{RQ1 (Explore).} How do survival curves differ across contract type,
+    internet service, and payment method?
+    \item \textbf{RQ2 (Model).} Which covariates affect the churn hazard, and how accurately
+    can a Cox model rank risk?
+    \item \textbf{RQ3 (Explain).} Does the proportional hazards assumption hold, and what can
+    hazard ratios tell a retention team?
+\end{itemize}
+
+\section{Related Work}
+
+Churn models based on logistic regression, trees, and ensembles were compared by Verbeke
+et al.~\cite{verbeke2012} under a profit criterion. Survival analysis reframes the problem as
+time to event: Lu~\cite{lu2002} applied survival modelling to telecom churn with SAS, and
+Masarifoglu and Buyuklu~\cite{masarifoglu2019} applied it to telecom churn data. Rahman
+et al.~\cite{rahman2024} used the IBM release of the same data with Kaplan-Meier and
+stratified Cox, reporting a concordance of 0.867; that figure is not directly comparable with
+the present result because the variable sets and evaluation schemes differ. The Kaplan-Meier estimator~\cite{kaplan1958} and the Cox
+model~\cite{cox1972} form the basis of these studies. The concordance index follows Harrell
+et al.~\cite{harrell1982}, and the proportional hazards test follows Schoenfeld~\cite{schoenfeld1982}.
+This paper uses the same public data but examines what Rahman et al. do not report: variance
+inflation among covariates, the stability of a hazard ratio under collinearity, and the extent
+of proportional hazards violation before and after stratification.
+
+\section{Methodology}
+
+\subsection{Data}
+
+The Telco Customer Churn dataset~\cite{ibm2017} has 7,043 customers and 21 columns covering
+demographics, subscribed services, contract terms, payment method, and charges. The churn rate
+is 26.5 percent. Tenure (1 to 72 months) is the duration, Churn the event indicator, and
+still-active customers are treated as right-censored. Eleven records with tenure zero were
+removed, leaving 7,032 customers with 1,869 events. TotalCharges was excluded because it
+accumulates up to the observation time and would leak information if used as a baseline
+covariate. Levels named ``No internet service'' were merged into ``No''. One-hot encoding with explicit reference levels
+(Month-to-month, DSL, Electronic check) gives the 14 covariates used here: one charge variable,
+six selected binary flags (senior citizen, gender, partner, dependents, paperless billing,
+TechSupport), and seven dummy columns from the three categorical variables. The seven other service flags (PhoneService, MultipleLines, OnlineSecurity,
+OnlineBackup, DeviceProtection, StreamingTV, StreamingMovies) were left out of the main model to
+limit overlap among predictors; a sensitivity model with all 21 encoded covariates gives a
+fiber-optic hazard ratio of 1.80, which is why the larger estimate from the main model is not
+trusted.
+
+\begin{table}[t]
+\caption{Selected hazard ratios with 95\% confidence intervals.}
+\label{tab:hr}
+\centering
+\footnotesize
+\begin{tabular}{p{2.6cm}p{3.6cm}p{1.2cm}}
+\hline
+Factor & HR (95\% CI) & $p$ \
+\hline
+One-year & 0.185 (0.156--0.219) & $<0.001$ \
+Two-year & 0.035 (0.026--0.049) & $<0.001$ \
+Fiber & 3.844 (3.13--4.73) & $<0.001$ \
+TechSupport & 0.760 (0.666--0.867) & $<0.001$ \
+Bank transfer & 0.518 (0.451--0.596) & $<0.001$ \
+Credit card & 0.482 (0.417--0.558) & $<0.001$ \
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig13_fiber_instability.png}
+\caption{Fiber-optic hazard ratio under three model specifications. The estimate is not stable.}
+\label{fig:fiber}
+\end{figure}
+
+The 14 covariates are: tenure as the duration; Churn as the event; MonthlyCharges for the
+monthly bill; six binary flags (partner, dependents, senior citizen, gender, paperless billing,
+TechSupport); and seven dummy columns from contract, internet service, and payment method.
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig05_cox_forest.png}
+\caption{Hazard ratios sorted by effect size, log scale, 95\% confidence intervals. The red dashed line at 1 means no difference; points left of it indicate longer stays.}
+\label{fig:forest}
+\end{figure}
+
+\subsection{RQ3: Assumption Checks}
+
+The Schoenfeld test flags 8 of 14 covariates at $p<0.05$ (Fig.~\ref{fig:sch}). Stratifying by
+contract type and re-testing reduces violations to 6 of 12. A model restricted to the first 36
+months gives 7 of 14, so truncation does not resolve the problem. Hazard ratios are therefore
+read as averages over the follow-up period, not as constant monthly effects.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig06_schoenfeld.png}
+\caption{Scaled Schoenfeld residuals versus tenure. A flat red trend line supports a constant effect; a tilted line indicates an effect that changes over time.}
+\label{fig:sch}
+\end{figure}
+
+\subsection{Technique in Brief}
+
+Survival analysis answers a question that a binary classifier cannot: not only whether an event
+happens, but when. Three ideas are needed, and each is explained here for a reader unfamiliar
+with the method.
+
+\emph{Censoring.} A customer who is still active when the data were collected has not churned
+\emph{yet}; we only know they stayed at least until their observed tenure. Discarding such
+customers would bias the analysis towards short-lived subscribers, and calling them permanent
+stayers would be equally wrong. Survival methods keep them as right-censored observations: they
+contribute information up to their last observed month but no event after it. Figure~\ref{fig:cens}
+illustrates this with five hypothetical customers.
+
+\emph{Survival curve.} The Kaplan-Meier estimator~\cite{kaplan1958} builds a step function: at each
+observed departure, the estimated proportion still active drops by $1/r$, where $r$ is the number
+of customers still at risk just before that month. Censored customers reduce $r$ after their last
+month but cause no drop themselves. From five customers with departures at 12, 36 and 60 months
+and censoring at 24 and 48, the curve falls $1 \rightarrow 0.8 \rightarrow 0.533 \rightarrow 0$,
+as shown in Fig.~\ref{fig:km5}. Reading the curve means asking at which month it crosses 0.5:
+half of that group has left by then.
+
+\emph{Hazard and the Cox model.} The hazard is the instantaneous risk of leaving in the next
+month, given that the customer is still here. The Cox model~\cite{cox1972} writes
+$h(t|x)=h_0(t)\exp(\beta x)$, where $h_0(t)$ is left unspecified and $\exp(\beta)$ is a hazard
+ratio (HR). HR $=1$ means no difference, HR $<1$ means lower hazard and a longer stay, and HR
+$>1$ means faster departure. The model is well suited to these research questions because it
+separates the role of each factor while leaving the baseline hazard flexible, and because its
+output is a number a retention team can rank by. The concordance index (C-index)~\cite{harrell1982}
+measures ranking: among pairs of customers whose order can be compared, it is the proportion for
+which the customer predicted to leave first actually does so. The model assumes proportional
+hazards, i.e. that a covariate's ratio stays the same at month 2 and month 60; RQ3 tests this.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig07_censoring_illustration.png}
+\caption{Illustration of events (X) and right-censored customers (arrow). Hypothetical data.}
+\label{fig:cens}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig12_km_from_5.png}
+\caption{The Kaplan-Meier step function built from the five customers in Fig.~\ref{fig:cens}.
+Hypothetical data.}
+\label{fig:km5}
+\end{figure}
+
+\subsection{Technique and Evaluation}
+
+Kaplan-Meier curves and log-rank tests address RQ1. A Cox proportional hazards model
+\cite{cox1972} is fitted with lifelines~\cite{davidsonpilon2019} for RQ2. The concordance index
+is reported both in-sample and by five-fold cross-validation with fixed seed 42. Hazard ratios
+are reported with 95 percent confidence intervals and p-values. Variance inflation factors are
+computed to check collinearity; the model is refitted without MonthlyCharges and with all
+21 encoded covariates to test the stability of the fiber-optic coefficient. For RQ3, the Schoenfeld test~\cite{schoenfeld1982} is
+applied to the full model and to a Cox model stratified by contract type. A sensitivity model
+restricted to the first 36 months is also reported.
+
+\section{Results and Visual Evidence}
+
+\subsection{RQ1: Survival by Group}
+
+Figs.~\ref{fig:contract}--\ref{fig:payment} show survival by contract type, internet
+service, and payment method. Month-to-month customers cross 50 percent survival at 35 months,
+fiber-optic customers at 65 months, and electronic-check customers at 47 months. Log-rank
+tests are significant for all three factors ($p<0.001$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig02_km_contract.png}
+\caption{Kaplan-Meier survival by contract type. Dashed line marks 0.5: where it is crossed, half the group has left. Log-rank $p<0.001$.}
+\label{fig:contract}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig03_km_internet.png}
+\caption{Kaplan-Meier survival by internet service. Dashed line marks 0.5: where it is crossed, half the group has left. Log-rank $p<0.001$.}
+\label{fig:internet}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig04_km_payment.png}
+\caption{Kaplan-Meier survival by payment method. Dashed line marks 0.5: where it is crossed, half the group has left. Log-rank $p<0.001$.}
+\label{fig:payment}
+\end{figure}
+
+\subsection{RQ2: Hazard Ratios and Ranking}
+\label{sec:rq2}
+
+The in-sample C-index is 0.8537 and five-fold cross-validation gives $0.854$ with standard deviation $0.002$ across folds, so the
+ranking is not an artifact of fitting on the same data. Table~\ref{tab:hr} reports selected hazard
+ratios with 95 percent confidence intervals; all 14 estimates are plotted in Fig.~\ref{fig:forest}.
+Reference levels are Month-to-month, DSL, and Electronic check. Two-year contracts show the
+strongest association:
+HR = 0.035 (95\% CI 0.026 to 0.049). The fiber-optic coefficient is HR = 3.84 (95\% CI 3.13 to
+4.73), but its variance inflation factor is 4.48 and MonthlyCharges has VIF 8.29. Removing
+MonthlyCharges changes the fiber-optic HR from 3.84 to 1.29; using all 21 encoded covariates
+gives 1.80. Figure~\ref{fig:fiber} shows the same variable under three specifications; the
+large estimate is therefore unstable and is not used as a business recommendation.
+
+\begin{table}[t]
+\caption{Selected hazard ratios with 95\% confidence intervals.}
+\label{tab:hr}
+\centering
+\footnotesize
+\begin{tabular}{p{2.6cm}p{3.6cm}p{1.2cm}}
+\hline
+Factor & HR (95\% CI) & $p$ \\
+\hline
+One-year & 0.185 (0.156--0.219) & $<0.001$ \\
+Two-year & 0.035 (0.026--0.049) & $<0.001$ \\
+Fiber & 3.844 (3.13--4.73) & $<0.001$ \\
+TechSupport & 0.760 (0.666--0.867) & $<0.001$ \\
+Bank transfer & 0.518 (0.451--0.596) & $<0.001$ \\
+Credit card & 0.482 (0.417--0.558) & $<0.001$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig13_fiber_instability.png}
+\caption{Fiber-optic hazard ratio under three model specifications. The estimate is not stable.}
+\label{fig:fiber}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig05_cox_forest.png}
+\caption{Hazard ratios sorted by effect size, log scale, 95\% confidence intervals. The red dashed line at 1 means no difference; points left of it indicate longer stays.}
+\label{fig:forest}
+\end{figure}
+
+\subsection{RQ3: Assumption Checks}
+
+The Schoenfeld test flags 8 of 14 covariates at $p<0.05$ (Fig.~\ref{fig:sch}). Stratifying by
+contract type and re-testing reduces violations to 6 of 12. A model restricted to the first 36
+months gives 7 of 14, so truncation does not resolve the problem. Hazard ratios are therefore
+read as averages over the follow-up period, not as constant monthly effects.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig06_schoenfeld.png}
+\caption{Scaled Schoenfeld residuals versus tenure. A flat red trend line supports a constant
+effect; a tilted line indicates an effect that changes over time.}
+\label{fig:sch}
+\end{figure}
+
+\section{Discussion and Conclusion}
+
+The clearest pattern is the contract gradient: one-year and two-year customers have lower
+hazard than month-to-month customers. This direction is consistent in the Kaplan-Meier curves and the full Cox model; the contract
+coefficients are not available from the stratified model, so no single hazard ratio is treated
+as definitive. The payment
+method shows a smaller but consistent pattern, with automatic methods associated with lower
+hazard than electronic check. The fiber-optic estimate is less reliable because it is sensitive
+to the inclusion of monthly charges, and the paper does not recommend action on it.
+
+\subsection{Limitations}
+
+Four limits matter. First, the dataset is a snapshot without entry dates, so customers already
+active at the snapshot may be left-truncated; treating them as right-censored from tenure zero is
+an approximation. Second, the proportional hazards assumption is violated for several covariates,
+and neither truncation to 36 months nor stratification by contract removes this fully, so hazard
+ratios are read as time-averaged effects. Third, the fiber-optic coefficient is collinear with
+monthly charges: its value changes from 3.84 to 1.29 or 1.80 depending on the specification, and
+no business action is based on it. Fourth, hazard ratios are associations, not effects of an
+intervention, and a controlled test would be needed before changing a retention policy. A natural
+extension is a stratified or time-varying coefficient model, validated on longitudinal operator
+data with recorded entry dates.
+
+The practical implication is narrow: contract type and payment method are the most consistent
+risk signals. All analysis can be reproduced from the accompanying archive. The README lists the
+five notebooks in order (01 data audit, 02 preparation, 03 Kaplan-Meier, 04 Cox, 05 diagnostics),
+the fixed seed 42 used for cross-validation, and the library versions (pandas 2.3.3, numpy 2.5.4,
+lifelines 0.30.3).
+
+\FloatBarrier
+\newpage
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{12}
+
+\bibitem{verbeke2012}
+W. Verbeke, K. Dejaeger, D. Martens, J. Hur, and B. Baesens, ``New insights into churn prediction in the
+telecommunication sector: A profit driven data mining approach,''
+\emph{Eur. J. Oper. Res.}, vol. 218, no. 1, pp. 211--229, 2012.
+
+\bibitem{lu2002}
+J. Lu, ``Predicting customer churn in the telecommunications industry: An application of
+survival analysis modeling using SAS,'' in \emph{Proc. SUGI 27}, Paper 114-27,
+SAS Institute, 2002.
+
+\bibitem{masarifoglu2019}
+M. Masarifoglu and A. H. Buyuklu, ``Applying survival analysis to telecom churn data,''
+\emph{Amer. J. Theor. Appl. Statist.}, vol. 8, no. 6, pp. 261--275, 2019,
+doi: \url{10.11648/j.ajtas.20190806.18}.
+
+\bibitem{rahman2024}
+H. Rahman et al., ``IBM Telco Customer Churn Prediction with Survival Analysis,''
+in \emph{Proc. ICATAM 2024}, pp. 386--412, 2024, doi: \url{10.2991/978-94-6463-566-9_25}.
+
+\bibitem{kaplan1958}
+E. L. Kaplan and P. Meier, ``Nonparametric estimation from incomplete observations,''
+\emph{J. Amer. Statist. Assoc.}, vol. 53, no. 282, pp. 457--481, 1958.
+
+\bibitem{cox1972}
+D. R. Cox, ``Regression models and life-tables,''
+\emph{J. Roy. Statist. Soc. B}, vol. 34, no. 2, pp. 187--220, 1972.
+
+\bibitem{harrell1982}
+F. E. Harrell, R. M. Califf, D. B. Pryor, K. L. Lee, and R. A. Rosati,
+``Evaluating the yield of medical tests,'' \emph{JAMA}, vol. 247, no. 18,
+pp. 2543--2546, 1982, doi: \url{10.1001/jama.1982.03320430047030}.
+
+\bibitem{schoenfeld1982}
+D. Schoenfeld, ``Partial residuals for the proportional hazards regression model,''
+\emph{Biometrika}, vol. 69, no. 1, pp. 239--241, 1982, doi: \url{10.1093/biomet/69.1.239}.
+
+\bibitem{ibm2017}
+IBM, ``Telco Customer Churn dataset,'' 2017. [Online]. Available:
+\url{https://www.kaggle.com/datasets/blastchar/telco-customer-churn}.
+Accessed: Dec. 5, 2026.
+
+\bibitem{kleinbaum2005}
+D. G. Kleinbaum and M. Klein, \emph{Survival Analysis: A Self-Learning Text}, 2nd ed.
+New York: Springer, 2005, doi: \url{10.1007/0-387-29150-4}.
+
+\bibitem{therneau2000}
+T. M. Therneau and P. M. Grambsch, \emph{Modeling Survival Data: Extending the Cox Model}.
+New York: Springer, 2000, doi: \url{10.1007/978-1-4757-3294-8}.
+
+\bibitem{davidsonpilon2019}
+C. Davidson-Pilon, ``lifelines: survival analysis in Python,''
+\emph{J. Open Source Softw.}, vol. 4, no. 40, p. 1317, 2019, doi: \url{10.21105/joss.01317}.
+
+\end{thebibliography}
+
+\end{document}

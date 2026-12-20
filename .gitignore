@@ -1,0 +1,24 @@
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.zip
+
+# LaTeX build artefacts
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.nav
+*.snm
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# Template of the course, not part of the submitted work
+FDA_pp_template/
+
+# Accidental duplicate created when unpacking the submission archive
+Nguyen_Van_Tue-11247366/Nguyen_Van_Tue-11247366/

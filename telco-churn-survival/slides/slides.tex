@@ -1,0 +1,220 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usecolortheme{whale}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+
+\logo{\includegraphics[height=0.45cm]{../assets/NEU_logo.png}\hspace{0.15cm}\includegraphics[height=0.45cm]{../assets/FDA_logo.png}}
+
+\title{Survival Analysis of Telecom Churn}
+\subtitle{Time-to-Event Modelling with Cox Proportional Hazards}
+\author{Nguyen Van Tue}
+\institute{Faculty of Data Science and Artificial Intelligence\\
+College of Technology, National Economics University\\
+11247366@st.neu.edu.vn}
+\date{}
+
+\begin{document}
+
+% 1
+\begin{frame}
+\titlepage
+\end{frame}
+
+% 2 : Problem
+\begin{frame}{Why This Problem Matters}
+\begin{block}{1. The concrete problem}
+A telecom company: \alert{7,043 customers}, \alert{about 1 in 4 left}.
+Each loss means recurring revenue gone, and a replacement must be found.
+\end{block}
+\textbf{2. Why it matters:} a retention team cannot call everyone.
+They need to know \emph{who is at risk, and when}.
+\par\vspace{0.1cm}
+\textbf{3. Why the usual question is not enough:}
+\begin{itemize}
+\item "Will they churn?" gives the same label to month 2 and month 60.
+\item That throws away the \alert{timing} the team needs.
+\end{itemize}
+\textbf{To answer \emph{when}, we need a special tool.}
+\end{frame}
+
+% 3 : RQs
+\begin{frame}{Research Questions}
+\begin{center}
+\footnotesize
+\begin{tabular}{p{1.2cm}p{4.9cm}p{3.6cm}p{3.0cm}}
+\toprule
+\textbf{RQ} & \textbf{Question} & \textbf{Why we ask} & \textbf{Evidence} \\
+\midrule
+RQ1 & Which groups leave early? & See where the risk is & KM curves \\
+RQ2 & Which factors change that risk? & Separate each factor's role & Cox model \\
+RQ3 & Can we trust the result? & Check the assumption & Diagnostic plot \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{0.3cm}
+\textbf{So I ask three questions. Each one is a different slice of the same problem.}
+\end{frame}
+
+% 4 : Data
+\begin{frame}{The Data}
+\begin{center}
+\footnotesize
+\begin{tabular}{ccccc}
+\toprule
+tenure & Contract & InternetService & PaymentMethod & Churn \\
+\midrule
+1 & Month-to-month & DSL & Electronic check & No \\
+34 & One year & DSL & Mailed check & No \\
+2 & Month-to-month & DSL & Mailed check & Yes \\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{To answer them, here is what the data looks like.}
+\vspace{0.1cm}
+\footnotesize
+Row 1: a new customer, 1 month, still here. Row 2: 34 months, one-year contract, still here. Row 3: left at month 2.
+\vspace{0.1cm}
+\begin{itemize}
+\item \textbf{tenure} = months with the company; \textbf{Churn} = did they leave? These two are all the method needs.
+\item Columns: demographics, charges, services, contract, payment, and the outcome Churn.
+\end{itemize}
+\end{frame}
+
+% 5 : EDA
+\begin{frame}{Explore the Data Before Modelling}
+\begin{center}
+\includegraphics[width=0.95\textwidth]{../paper/figures/fig11_eda_panel.png}
+\end{center}
+\vspace{-0.1cm}
+\footnotesize \textbf{How to read}: left = class balance; right = when people leave. About 1 in 4 left. The tall last bar (69.6--72 months) holds \alert{651 customers}, many still active.
+\end{frame}
+
+% 6 : Cleaning
+\begin{frame}{Cleaning the Data: Decisions and Reasons}
+\begin{center}
+\includegraphics[width=0.95\textwidth]{../paper/figures/fig10_cleaning_flow.png}
+\end{center}
+\vspace{-0.1cm}
+\footnotesize \textbf{Why:} time 0 has no follow-up; TotalCharges leaks; two levels mean the same thing; 7 flags overlap.\\
+\textbf{What:} remove 11 rows, drop/merge columns. \textbf{Result:} \alert{7,032 customers, 14 variables}, ready to model.
+\end{frame}
+
+% 7 : Censoring -> curve
+\begin{frame}{From 5 Customers to a Curve}
+\begin{columns}
+\begin{column}{0.45\textwidth}
+\includegraphics[width=\textwidth]{../paper/figures/fig07_censoring_illustration.png}
+\end{column}
+\begin{column}{0.48\textwidth}
+\includegraphics[width=\textwidth]{../paper/figures/fig12_km_from_5.png}
+\end{column}
+\end{columns}
+\vspace{0.1cm}
+\footnotesize \textbf{X} = left; \textbf{arrow} = still here. \alert{Both figures are illustrations, not real data.}\\
+An arrow means we only know the customer stayed \alert{at least} that long. That is the problem survival analysis solves.
+\end{frame}
+
+% 8 : Model in plain words
+\begin{frame}{The Model, in Plain Words}
+\begin{columns}
+\begin{column}{0.52\textwidth}
+\includegraphics[width=\textwidth]{../paper/figures/fig08_hr_reading.png}
+\end{column}
+\begin{column}{0.45\textwidth}
+\begin{block}{Hazard and Cox}
+\textbf{Hazard} = risk of leaving in the next month, among customers still here.\\
+Cox ranks who leaves earlier, and how much each factor changes that.
+\end{block}
+\begin{itemize}
+\item \textbf{HR = 0.035} (two-year): 96.5\% lower hazard.
+\item \textbf{C-index}: among comparable pairs, correct about 85/100.
+\end{itemize}
+\textbf{Assumption:} effect is the same at month 2 and 60.
+\end{column}
+\end{columns}
+\end{frame}
+
+% 9 : RQ1 contract + internet
+\begin{frame}{RQ1: Which Groups Leave Early?}
+\begin{columns}
+\begin{column}{0.48\textwidth}
+\includegraphics[width=\textwidth]{../paper/figures/fig02_km_contract.png}
+\end{column}
+\begin{column}{0.48\textwidth}
+\includegraphics[width=\textwidth]{../paper/figures/fig03_km_internet.png}
+\end{column}
+\end{columns}
+\vspace{0.1cm}
+\footnotesize \textbf{How to read}: dashed line = 50\% still with us. Month-to-month crosses it at \alert{35 months} (half have left), fiber optic at 65 ($p<0.001$).
+\end{frame}
+
+% 10 : RQ1 payment
+\begin{frame}{RQ1: Payment Method}
+\begin{center}
+\includegraphics[width=0.60\textwidth]{../paper/figures/fig04_km_payment.png}
+\end{center}
+\vspace{-0.1cm}
+\footnotesize \textbf{How to read}: electronic check crosses 50\% at \alert{47 months} (half left); other methods stay higher.
+\end{frame}
+
+% 11 : RQ2 forest + fiber
+\begin{frame}{RQ2: What Drives the Hazard?}
+\begin{columns}
+\begin{column}{0.55\textwidth}
+\includegraphics[width=\textwidth]{../paper/figures/fig05_cox_forest.png}
+\end{column}
+\begin{column}{0.42\textwidth}
+\footnotesize
+\textbf{How to read}: left of 1 = stays longer. Refs: Month-to-month, DSL, E-check.
+\begin{tabular}{lc}
+\toprule
+Factor & HR \\
+\midrule
+Two-year & 0.035 \\
+One-year & 0.185 \\
+Fiber optic & 3.84 \\
+TechSupport & 0.760 \\
+\bottomrule
+\end{tabular}
+\vspace{0.1cm}
+\includegraphics[width=\textwidth]{../paper/figures/fig13_fiber_instability.png}\\
+\footnotesize \textbf{How to read}: two-year is far left (lower risk). Fiber looks large, but the \alert{same variable gives 3 answers} when we change the model, so we do not act on it.
+\end{column}
+\end{columns}
+\end{frame}
+
+% 12 : RQ3
+\begin{frame}{RQ3: Does the Effect Stay the Same?}
+\begin{columns}
+\begin{column}{0.55\textwidth}
+\includegraphics[width=\textwidth]{../paper/figures/fig06_schoenfeld.png}
+\end{column}
+\begin{column}{0.42\textwidth}
+\begin{itemize}
+\item \textbf{How to read}: four example variables. Flat line = constant effect; tilted = changes.
+\item The check finds \alert{8 of 14} factors change.
+\item HR is a \emph{time-averaged} effect, not constant each month.
+\item We only see a \alert{snapshot}, not when each customer joined.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 13 : Conclusion
+\begin{frame}{Back to Our Three Questions}
+\begin{enumerate}
+\item \textbf{When?} Month-to-month customers cross 50\% survival at 35 months.
+\item \textbf{Which factors?} Contract type and payment method are the clearest signals; fiber is unstable.
+\item \textbf{Can we trust it?} Partly: the effect changes over time.
+\end{enumerate}
+\vspace{0.15cm}
+\textbf{Limits:} snapshot data; association, not causation. Test interventions with an A/B test.\\
+\textbf{Re-run:} README $\rightarrow$ notebooks 01--05 $\rightarrow$ tables in the zip. Data from IBM Telco (Kaggle).
+\end{frame}
+
+\end{document}
