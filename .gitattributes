@@ -1,0 +1,3 @@
+*.ipynb linguist-language=Python
+*.bib linguist-documentation
+*.tex linguist-documentation
